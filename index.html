@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Строфа</title>
+<meta name="description" content="Тексты песен и стихов с разбором строк.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Раскладка: узкая шапка, главная сеткой карточек, страница текста в две колонки (текст + панель разбора) */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --ink:#14161d; --muted:#5d6370; --line:#dfe2ea;
+  --accent:#e8470f; --accent-soft:#ffe2d5; --accent-ink:#ffffff;
+  --display:'Unbounded','Onest',system-ui,sans-serif;
+  --body:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --read:'Source Serif 4',Georgia,'Times New Roman',serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1014; --surface:#171a21; --ink:#eceef3; --muted:#9aa1b0; --line:#2a2f3a;
+    --accent:#ff7a45; --accent-soft:#3a2217; --accent-ink:#14161d; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1014; --surface:#171a21; --ink:#eceef3; --muted:#9aa1b0; --line:#2a2f3a;
+  --accent:#ff7a45; --accent-soft:#3a2217; --accent-ink:#14161d; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
+a{color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top-in{max-width:1120px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font:700 20px var(--display);text-decoration:none;letter-spacing:-.02em}
+.logo b{color:var(--accent)}
+.search{flex:1 1 220px;min-width:0}
+body:not(.admin) .adm{display:none}
+.search input{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+nav.main{display:flex;gap:6px}
+nav.main a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:500}
+nav.main a:hover,nav.main a.cur{color:var(--ink);background:var(--surface)}
+</style>
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#home">Строфа<b>.</b></a>
+    <div class="search"><input id="q" type="search" placeholder="Название, автор или строка из текста" aria-label="Поиск по текстам" autocomplete="off"></div>
+    <nav class="main"><a href="#home" id="nav-home">Тексты</a><a href="#add" id="nav-add" class="adm">Добавить текст</a><a href="#export" id="nav-export" class="adm">Сохранить на сайт</a></nav>
+  </div>
+</header>
+
+<style>
+main{max-width:1120px;margin:0 auto;padding:24px 16px 80px}
+h1.page{font:700 clamp(26px,4vw,38px)/1.15 var(--display);letter-spacing:-.02em;margin:8px 0 8px;text-wrap:balance}
+.lead{color:var(--muted);max-width:60ch;margin:0 0 20px}
+.label{display:inline-block;font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:6px 10px;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;list-style:none;margin:0;padding:0}
+.card{display:flex;flex-direction:column;gap:8px;height:100%;padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;text-decoration:none}
+.card:hover{border-color:var(--accent)}
+.card h2{font:600 18px/1.25 var(--display);margin:0;text-wrap:balance}
+.card .by{color:var(--muted);font-size:14px}
+.card .snip{font:italic 400 15px/1.45 var(--read);color:var(--ink);margin:4px 0 0}
+.card .meta{margin-top:auto;padding-top:8px;display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.pill{background:var(--accent-soft);color:var(--ink);border-radius:999px;padding:2px 10px}
+.admbar{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:15px}
+.empty{padding:32px;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
+</style>
+<main id="view"></main>
+
+<style>
+.song{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+.song-head .by{color:var(--muted);margin:0 0 20px}
+.lyrics{font:400 clamp(18px,2.2vw,21px)/1.7 var(--read);padding:8px 0 24px}
+.line{display:block;padding:0 6px;margin:0 -6px;border-radius:4px;min-height:1.7em}
+.line.gap{min-height:1.1em}
+.line.has-note{cursor:pointer;background:linear-gradient(var(--accent-soft),var(--accent-soft));box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--accent) 45%,transparent)}
+.line.has-note:hover{box-shadow:inset 0 -2px 0 var(--accent)}
+.line.on{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.line.pending{outline:2px dashed var(--accent);outline-offset:-2px}
+.panel{position:sticky;top:76px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;max-height:calc(100vh - 100px);overflow:auto}
+.panel h3{font:600 15px var(--display);margin:0 0 10px}
+.panel .hint{color:var(--muted);font-size:15px;margin:0 0 14px}
+.quote{font:italic 400 16px/1.5 var(--read);border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 12px;white-space:pre-line}
+.note-body{margin:0 0 12px;white-space:pre-line}
+.note-foot{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.vote[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.btn.link{border:0;background:none;padding:0;color:var(--muted);text-decoration:underline}
+.list{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.list button{width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink)}
+.list button:hover,.list button.cur{background:var(--accent-soft)}
+.list small{display:block;color:var(--muted)}
+.fab{position:fixed;z-index:30;display:none;padding:9px 14px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+.fab.show{display:block}
+textarea,.field input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{resize:vertical}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+@media (max-width:860px){
+  .song{grid-template-columns:minmax(0,1fr);gap:16px}
+  .panel{position:static;max-height:none}
+}
+</style>
+<style>
+.form{max-width:640px;display:flex;flex-direction:column;gap:16px}
+.form .row{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+@media (max-width:520px){.form .row{grid-template-columns:1fr}}
+.field label{display:block;font-weight:500;margin-bottom:6px}
+.field small{color:var(--muted)}
+.err{color:#c4221b;min-height:1.4em;margin:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .err{color:#ff8b84}}
+:root[data-theme="dark"] .err{color:#ff8b84}
+</style>
+
+<button class="fab" id="fab" type="button">Добавить разбор</button>
+
+<script src="songs.js"></script>
+<script>
+(function(){
+  var DKEY='strofa-draft', AKEY='strofa-admin';
+  var admin=false;
+  try{admin=localStorage.getItem(AKEY)==='1';}catch(e){}
+  function clone(x){return JSON.parse(JSON.stringify(x));}
+  var base=Array.isArray(window.SONGS)?window.SONGS:[];
+  var songs=clone(base);
+  function loadDraft(){
+    songs=clone(base);
+    if(!admin)return;
+    try{var d=localStorage.getItem(DKEY);if(d)songs=JSON.parse(d);}catch(e){}
+  }
+  loadDraft();
+  function persist(){if(!admin)return;try{localStorage.setItem(DKEY,JSON.stringify(songs));}catch(e){}}
+  var view=document.getElementById('view'), fab=document.getElementById('fab'), qEl=document.getElementById('q');
+  var query='', cur=null, active=null, pending=null;
+
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function findSong(id){return songs.filter(function(s){return s.id===id;})[0];}
+  function lines(song){return String(song.text||'').split('\n');}
+  function notesFor(song){return song.notes||[];}
+  function plural(n,a,b,c){var m=n%10,h=n%100;if(m===1&&h!==11)return a;if(m>=2&&m<=4&&(h<10||h>=20))return b;return c;}
+
+  /* ---- Главная ---- */
+  function home(){
+    document.title='Строфа';
+    var q=query.trim().toLowerCase();
+    var html='<h1 class="page">Тексты и разбор строк</h1><p class="lead">Читайте тексты и нажимайте на подсвеченные строки, чтобы увидеть разбор.</p>';
+    if(admin)html+='<div class="admbar">Режим редактора. Изменения хранятся в этом браузере. Чтобы они появились на сайте для всех, откройте «Сохранить на сайт».</div>';
+    var list=songs.filter(function(s){return !q||(s.title+' '+s.artist+' '+lines(s).join(' ')).toLowerCase().indexOf(q)>=0;});
+    if(!songs.length){
+      html+='<div class="empty">Пока нет ни одного текста.'+(admin?' <a href="#add">Добавьте первый</a>.':'')+'</div>';
+    }else if(!list.length){
+      html+='<div class="empty">Ничего не найдено по запросу «'+esc(query)+'».</div>';
+    }else{
+      html+='<ul class="grid">'+list.map(function(s){
+        var ls=lines(s).filter(Boolean), n=notesFor(s).length;
+        return '<li><a class="card" href="#song-'+esc(s.id)+'"><h2>'+esc(s.title)+'</h2><span class="by">'+esc(s.artist)+(s.year?', '+esc(s.year):'')+'</span>'+
+          '<p class="snip">'+esc(ls[0]||'')+'</p><div class="meta"><span class="pill">'+n+' '+plural(n,'разбор','разбора','разборов')+'</span></div></a></li>';
+      }).join('')+'</ul>';
+    }
+    view.innerHTML=html;
+  }
+
+  /* ---- Страница текста ---- */
+  function song(id){
+    var s=findSong(id);
+    if(!s){view.innerHTML='<div class="empty">Такого текста нет. <a href="#home">Вернуться к списку</a></div>';return;}
+    cur=s;active=null;pending=null;
+    document.title=s.title+' — Строфа';
+    var ls=lines(s);
+    view.innerHTML='<div class="song"><article><div class="song-head"><h1 class="page">'+esc(s.title)+'</h1><p class="by">'+esc(s.artist)+(s.year?', '+esc(s.year):'')+'</p></div>'+
+      '<div class="lyrics" id="lyrics">'+ls.map(function(t,i){return '<span class="line'+(t?'':' gap')+'" data-i="'+i+'">'+esc(t)+'</span>';}).join('')+'</div>'+
+      (admin?'<button class="btn link" id="del" type="button">Удалить этот текст</button>':'')+
+      '</article><aside class="panel" id="panel" aria-live="polite"></aside></div>';
+    paintLines();renderPanel();
+    document.getElementById('lyrics').addEventListener('click',onLineClick);
+    var del=document.getElementById('del');
+    if(del)del.addEventListener('click',function(){
+      if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent='Нажмите ещё раз, чтобы удалить';return;}
+      songs=songs.filter(function(x){return x.id!==s.id;});persist();location.hash='#home';
+    });
+  }
+  function covering(i){
+    return notesFor(cur).filter(function(n){return i>=n.s&&i<=n.e;}).sort(function(a,b){return (a.e-a.s)-(b.e-b.s);});
+  }
+  function paintLines(){
+    var an=active?notesFor(cur).filter(function(n){return n.id===active;})[0]:null;
+    document.querySelectorAll('#lyrics .line').forEach(function(el){
+      var i=+el.dataset.i;
+      el.classList.toggle('has-note',covering(i).length>0);
+      el.classList.toggle('on',!!an&&i>=an.s&&i<=an.e);
+      el.classList.toggle('pending',!!pending&&i>=pending.s&&i<=pending.e);
+    });
+  }
+  function quoteOf(s,e){return lines(cur).slice(s,e+1).filter(Boolean).join('\n');}
+  function renderPanel(){
+    var p=document.getElementById('panel');if(!p)return;
+    var notes=notesFor(cur), html='';
+    if(pending){
+      html='<h3>Новый разбор</h3><p class="quote">'+esc(quoteOf(pending.s,pending.e))+'</p>'+
+        '<label for="nb" class="hint">Что здесь происходит и почему это важно?</label><textarea id="nb" rows="6" maxlength="1500"></textarea>'+
+        '<p class="err" id="nerr"></p><div class="actions"><button class="btn primary" id="nsave" type="button">Сохранить</button><button class="btn" id="ncancel" type="button">Отмена</button></div>';
+    }else{
+      var a=active?notes.filter(function(n){return n.id===active;})[0]:null;
+      if(a){
+        html='<h3>Разбор</h3><p class="quote">'+esc(quoteOf(a.s,a.e))+'</p><p class="note-body">'+esc(a.body)+'</p>'+
+          (admin?'<div class="note-foot"><button class="btn link" id="ndel" type="button">удалить разбор</button></div>':'');
+      }else{
+        html='<h3>Разбор</h3><p class="hint">'+(notes.length?'Нажмите на подсвеченную строку, чтобы прочитать разбор.':'К этому тексту пока нет разборов.')+(admin?' Чтобы добавить разбор, выделите строки в тексте.':'')+'</p>';
+      }
+      if(notes.length){
+        html+='<ul class="list">'+notes.slice().sort(function(x,y){return x.s-y.s;}).map(function(n){
+          var first=quoteOf(n.s,n.e).split('\n')[0];
+          return '<li><button type="button" data-n="'+esc(n.id)+'" class="'+(n.id===active?'cur':'')+'">'+esc(first)+'</button></li>';
+        }).join('')+'</ul>';
+      }
+    }
+    p.innerHTML=html;
+    var $=function(id){return document.getElementById(id);};
+    if($('nsave'))$('nsave').addEventListener('click',saveNote);
+    if($('ncancel'))$('ncancel').addEventListener('click',function(){pending=null;paintLines();renderPanel();});
+    if($('ndel'))$('ndel').addEventListener('click',function(){
+      cur.notes=notesFor(cur).filter(function(n){return n.id!==active;});persist();active=null;paintLines();renderPanel();
+    });
+    p.querySelectorAll('.list button').forEach(function(b){b.addEventListener('click',function(){showNote(b.dataset.n,true);});});
+  }
+  function showNote(id,scroll){
+    active=id;pending=null;paintLines();renderPanel();
+    if(scroll){var n=notesFor(cur).filter(function(x){return x.id===id;})[0];var el=n&&document.querySelector('#lyrics .line[data-i="'+n.s+'"]');if(el)el.scrollIntoView({block:'center',behavior:'smooth'});}
+  }
+  function onLineClick(e){
+    if(!window.getSelection().isCollapsed)return;
+    var el=e.target.closest('.line');if(!el)return;
+    var c=covering(+el.dataset.i);if(c.length)showNote(c[0].id,false);
+  }
+  function saveNote(){
+    var ta=document.getElementById('nb'), body=ta.value.trim(), err=document.getElementById('nerr');
+    if(body.length<10){err.textContent='Напишите хотя бы пару слов: минимум 10 символов.';ta.focus();return;}
+    var n={id:'n'+Date.now().toString(36),s:pending.s,e:pending.e,body:body};
+    cur.notes=notesFor(cur).concat([n]);persist();pending=null;showNote(n.id,false);
+  }
+
+  /* ---- Выделение текста (режим редактора) ---- */
+  function lineOf(node){var el=node&&(node.nodeType===1?node:node.parentElement);return el&&el.closest?el.closest('#lyrics .line'):null;}
+  document.addEventListener('selectionchange',function(){
+    var sel=window.getSelection();
+    if(!admin||!cur||!document.getElementById('lyrics')||!sel.rangeCount||sel.isCollapsed){fab.classList.remove('show');return;}
+    var a=lineOf(sel.anchorNode), b=lineOf(sel.focusNode);
+    if(!a||!b){fab.classList.remove('show');return;}
+    var r=sel.getRangeAt(0).getBoundingClientRect();
+    fab.dataset.s=Math.min(+a.dataset.i,+b.dataset.i);fab.dataset.e=Math.max(+a.dataset.i,+b.dataset.i);
+    fab.style.left=Math.max(8,Math.min(window.innerWidth-160,r.left+r.width/2-70))+'px';
+    fab.style.top=Math.max(70,r.top-48)+'px';
+    fab.classList.add('show');
+  });
+  fab.addEventListener('mousedown',function(e){e.preventDefault();});
+  fab.addEventListener('click',function(){
+    var s=+fab.dataset.s,e=+fab.dataset.e,ls=lines(cur);
+    while(s<e&&!ls[s])s++;while(e>s&&!ls[e])e--;
+    pending={s:s,e:e};active=null;fab.classList.remove('show');window.getSelection().removeAllRanges();
+    paintLines();renderPanel();
+    var ta=document.getElementById('nb');if(ta)ta.focus();
+    var p=document.getElementById('panel');if(p&&window.innerWidth<=860)p.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+
+  /* ---- Добавление текста (режим редактора) ---- */
+  function add(){
+    document.title='Добавить текст — Строфа';
+    if(!admin){view.innerHTML='<h1 class="page">Добавить текст</h1><div class="empty">Эта страница доступна только редактору сайта.</div>';return;}
+    view.innerHTML='<h1 class="page">Добавить текст</h1><p class="lead">Публикуйте только свои тексты или тексты, на которые у вас есть права. Текст сохранится в этом браузере, а на сайт он попадёт после «Сохранить на сайт».</p>'+
+      '<form class="form" id="f" novalidate>'+
+      '<div class="row"><div class="field"><label for="t">Название</label><input id="t" maxlength="120" autocomplete="off"></div><div class="field"><label for="y">Год <small>(необязательно)</small></label><input id="y" maxlength="20" autocomplete="off"></div></div>'+
+      '<div class="field"><label for="a">Автор</label><input id="a" maxlength="120" autocomplete="off"></div>'+
+      '<div class="field"><label for="x">Текст</label><textarea id="x" rows="14" placeholder="Каждая строка с новой строки, куплеты разделяйте пустой строкой"></textarea></div>'+
+      '<p class="err" id="e" role="alert"></p><div class="actions"><button class="btn primary" type="submit">Сохранить</button><a class="btn" href="#home" style="text-decoration:none">Отмена</a></div></form>';
+    document.getElementById('f').addEventListener('submit',function(ev){
+      ev.preventDefault();
+      var g=function(i){return document.getElementById(i).value.trim();}, t=g('t'), a=g('a'), x=document.getElementById('x').value.replace(/\r/g,'').replace(/\s+$/,'');
+      var err=document.getElementById('e');
+      if(!t||!a){err.textContent='Укажите название и автора.';return;}
+      if(x.split('\n').filter(function(l){return l.trim();}).length<2){err.textContent='В тексте должно быть хотя бы две строки.';return;}
+      var id='t'+Date.now().toString(36);
+      songs.unshift({id:id,title:t,artist:a,year:g('y'),text:x,notes:[]});persist();
+      location.hash='#song-'+id;
+    });
+  }
+
+  /* ---- Экспорт: файл songs.js для сайта ---- */
+  function exportView(){
+    document.title='Сохранить на сайт — Строфа';
+    if(!admin){view.innerHTML='<h1 class="page">Сохранить на сайт</h1><div class="empty">Эта страница доступна только редактору сайта.</div>';return;}
+    var code='window.SONGS = '+JSON.stringify(songs,null,2)+';\n';
+    view.innerHTML='<h1 class="page">Сохранить на сайт</h1>'+
+      '<p class="lead">Скопируйте этот код и вставьте его в файл songs.js вместо всего, что там лежит. После того как файл обновится на хостинге, все увидят ваши тексты и разборы.</p>'+
+      '<div class="field"><label for="code">Содержимое songs.js</label><textarea id="code" rows="16" readonly style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px"></textarea></div>'+
+      '<p class="err" id="cmsg" role="status" style="color:var(--muted)"></p>'+
+      '<div class="actions"><button class="btn primary" id="copy" type="button">Скопировать</button><button class="btn" id="reset" type="button">Сбросить мои изменения</button><button class="btn" id="exit" type="button">Выйти из режима редактора</button></div>';
+    var ta=document.getElementById('code');ta.value=code;
+    var msg=document.getElementById('cmsg');
+    document.getElementById('copy').addEventListener('click',function(){
+      var done=function(){msg.textContent='Скопировано. Вставьте в songs.js.';};
+      var fallback=function(){ta.focus();ta.select();msg.textContent='Текст выделен. Нажмите Ctrl+C (на телефоне выберите «Копировать»).';};
+      try{navigator.clipboard.writeText(code).then(done,fallback);}catch(e){fallback();}
+    });
+    var rs=document.getElementById('reset');
+    rs.addEventListener('click',function(){
+      if(rs.dataset.sure!=='1'){rs.dataset.sure='1';rs.textContent='Нажмите ещё раз, чтобы сбросить';return;}
+      try{localStorage.removeItem(DKEY);}catch(e){}
+      loadDraft();location.hash='#home';
+    });
+    document.getElementById('exit').addEventListener('click',function(){
+      admin=false;try{localStorage.removeItem(AKEY);}catch(e){}
+      document.body.classList.remove('admin');loadDraft();location.hash='#home';
+    });
+  }
+
+  /* ---- Маршрутизация ---- */
+  function route(){
+    var h=location.hash.slice(1);
+    fab.classList.remove('show');
+    if(h==='admin'){
+      admin=true;try{localStorage.setItem(AKEY,'1');}catch(e){}
+      loadDraft();document.body.classList.add('admin');location.replace('#home');return;
+    }
+    document.body.classList.toggle('admin',admin);
+    document.getElementById('nav-home').classList.toggle('cur',h===''||h==='home');
+    document.getElementById('nav-add').classList.toggle('cur',h==='add');
+    document.getElementById('nav-export').classList.toggle('cur',h==='export');
+    if(h.indexOf('song-')===0)song(h.slice(5));
+    else if(h==='add')add();
+    else if(h==='export')exportView();
+    else home();
+    window.scrollTo(0,0);
+  }
+  qEl.addEventListener('input',function(){
+    query=qEl.value;
+    var h=location.hash.slice(1);
+    if(h===''||h==='home')home();else location.hash='#home';
+  });
+  window.addEventListener('hashchange',route);
+  route();
+})();
+</script>
+</body>
+</html>
