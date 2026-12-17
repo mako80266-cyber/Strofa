@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Строфа</title>
+<meta name="description" content="Тексты песен и стихов с разбором строк.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Раскладка: узкая шапка, главная сеткой карточек, страница текста в две колонки (текст + панель разбора) */
+:root{
+  --bg:#f4f5f8; --surface:#ffffff; --ink:#14161d; --muted:#5d6370; --line:#dfe2ea;
+  --accent:#e8470f; --accent-soft:#ffe2d5; --accent-ink:#ffffff;
+  --display:'Unbounded','Onest',system-ui,sans-serif;
+  --body:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --read:'Source Serif 4',Georgia,'Times New Roman',serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1014; --surface:#171a21; --ink:#eceef3; --muted:#9aa1b0; --line:#2a2f3a;
+    --accent:#ff7a45; --accent-soft:#3a2217; --accent-ink:#14161d; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1014; --surface:#171a21; --ink:#eceef3; --muted:#9aa1b0; --line:#2a2f3a;
+  --accent:#ff7a45; --accent-soft:#3a2217; --accent-ink:#14161d; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
+a{color:inherit}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top-in{max-width:1120px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font:700 20px var(--display);text-decoration:none;letter-spacing:-.02em}
+.logo b{color:var(--accent)}
+.search{flex:1 1 220px;min-width:0}
+body:not(.admin) .adm{display:none}
+.search input{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+nav.main{display:flex;gap:6px}
+nav.main a{padding:8px 12px;border-radius:8px;text-decoration:none;color:var(--muted);font-weight:500}
+nav.main a:hover,nav.main a.cur{color:var(--ink);background:var(--surface)}
+</style>
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#home">Строфа<b>.</b></a>
+    <div class="search"><input id="q" type="search" placeholder="Название, автор или строка из текста" aria-label="Поиск по текстам" autocomplete="off"></div>
+    <nav class="main"><a href="#home" id="nav-home">Тексты</a><a href="#add" id="nav-add" class="adm">Добавить текст</a><a href="#import" id="nav-import" class="adm">Добавить пачкой</a><a href="#export" id="nav-export" class="adm">Сохранить на сайт</a></nav>
+  </div>
+</header>
+
+<style>
+main{max-width:1120px;margin:0 auto;padding:24px 16px 80px}
+h1.page{font:700 clamp(26px,4vw,38px)/1.15 var(--display);letter-spacing:-.02em;margin:8px 0 8px;text-wrap:balance}
+.lead{color:var(--muted);max-width:60ch;margin:0 0 20px}
+.label{display:inline-block;font-size:13px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:6px 10px;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;list-style:none;margin:0;padding:0}
+.card{display:flex;flex-direction:column;gap:8px;height:100%;padding:18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;text-decoration:none}
+.card:hover{border-color:var(--accent)}
+.card h2{font:600 18px/1.25 var(--display);margin:0;text-wrap:balance}
+.card .by{color:var(--muted);font-size:14px}
+.card .snip{font:italic 400 15px/1.45 var(--read);color:var(--ink);margin:4px 0 0}
+.card .meta{margin-top:auto;padding-top:8px;display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.pill{background:var(--accent-soft);color:var(--ink);border-radius:999px;padding:2px 10px}
+.admbar{background:var(--accent-soft);border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:15px}
+.empty{padding:32px;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
+</style>
+<main id="view"></main>
+
+<style>
+.song{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;align-items:start}
+.song-head .by{color:var(--muted);margin:0 0 20px}
+.lyrics{font:400 clamp(18px,2.2vw,21px)/1.7 var(--read);padding:8px 0 24px}
+.line{display:block;padding:0 6px;margin:0 -6px;border-radius:4px;min-height:1.7em}
+.line.gap{min-height:1.1em}
+.line.has-note{cursor:pointer;background:linear-gradient(var(--accent-soft),var(--accent-soft));box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--accent) 45%,transparent)}
+.line.has-note:hover{box-shadow:inset 0 -2px 0 var(--accent)}
+.line.on{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.line.pending{outline:2px dashed var(--accent);outline-offset:-2px}
+.panel{position:sticky;top:76px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;max-height:calc(100vh - 100px);overflow:auto}
+.panel h3{font:600 15px var(--display);margin:0 0 10px}
+.panel .hint{color:var(--muted);font-size:15px;margin:0 0 14px}
+.quote{font:italic 400 16px/1.5 var(--read);border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 12px;white-space:pre-line}
+.note-body{margin:0 0 12px;white-space:pre-line}
+.note-foot{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.vote[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.btn.link{border:0;background:none;padding:0;color:var(--muted);text-decoration:underline}
+.list{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.list button{width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--ink)}
+.list button:hover,.list button.cur{background:var(--accent-soft)}
+.list small{display:block;color:var(--muted)}
+.fab{position:fixed;z-index:30;display:none;padding:9px 14px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+.fab.show{display:block}
+textarea,.field input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{resize:vertical}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+@media (max-width:860px){
+  .song{grid-template-columns:minmax(0,1fr);gap:16px}
+  .panel{position:static;max-height:none}
+}
+</style>
+<style>
+.form{max-width:640px;display:flex;flex-direction:column;gap:16px}
+.form .row{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+@media (max-width:520px){.form .row{grid-template-columns:1fr}}
+.field label{display:block;font-weight:500;margin-bottom:6px}
+.field small{color:var(--muted)}
+.err{color:#c4221b;min-height:1.4em;margin:0}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .err{color:#ff8b84}}
+:root[data-theme="dark"] .err{color:#ff8b84}
+</style>
+
+<style>
+.cover{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;background:var(--accent-soft)}
+.cover.ph{display:grid;place-items:center;font:700 clamp(28px,6vw,44px) var(--display);color:#fff}
+.card .cover{margin-bottom:6px}
+h2.sec{font:600 18px var(--display);margin:28px 0 12px}
+.chart{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:8px}
+.chart a{display:grid;grid-template-columns:36px 56px minmax(0,1fr);gap:14px;align-items:center;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;text-decoration:none}
+.chart a:hover{border-color:var(--accent)}
+.chart .pos{font:700 22px var(--display);color:var(--accent);text-align:center;font-variant-numeric:tabular-nums}
+.chart .cover{width:56px;border-radius:8px;font-size:20px}
+.chart b{display:block;font-weight:600}
+.chart small{color:var(--muted)}
+.song-top{display:flex;gap:20px;align-items:flex-end;margin-bottom:12px}
+.song-top .cover{width:140px;flex:none;border-radius:12px}
+.song-top .song-head{min-width:0}
+.song-top .song-head .by{margin:0}
+@media (max-width:520px){.song-top .cover{width:96px}}
+.field input[type=file]{padding:8px}
+.thumb{width:96px;margin-top:8px}
+</style>
+<style>
+.cover.round{border-radius:50%}
+.by a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.by a:hover{color:var(--accent)}
+.song-top .zoom{width:140px;flex:none;padding:0;border:0;background:none;cursor:zoom-in;border-radius:12px;line-height:0}
+.song-top .zoom .cover{width:100%}
+@media (max-width:520px){.song-top .zoom{width:96px}}
+.bio{max-width:62ch;margin:0 0 8px;white-space:pre-line}
+.artists{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px}
+.acard{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;text-decoration:none;text-align:center;height:100%}
+.acard:hover{border-color:var(--accent)}
+.acard .cover{width:84px;font-size:30px}
+.acard b{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.acard small{color:var(--muted)}
+.lb{position:fixed;inset:0;z-index:50;background:rgba(8,9,12,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+.lb img{max-width:min(92vw,640px);max-height:76vh;border-radius:12px;object-fit:contain}
+.lb p{margin:0;color:#fff;text-align:center}
+.lb-x{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:9px;padding:8px 16px;cursor:pointer}
+.lb-x:hover{background:rgba(255,255,255,.12)}
+</style>
+<button class="fab" id="fab" type="button">Добавить разбор</button>
+
+<script src="songs.js"></script>
+<script>
+(function(){
+  var DKEY='strofa-draft', AKEY='strofa-admin';
+  var admin=false;
+  try{admin=localStorage.getItem(AKEY)==='1';}catch(e){}
+  function clone(x){return JSON.parse(JSON.stringify(x));}
+  var base=Array.isArray(window.SONGS)?window.SONGS:[];
+  var baseArtists=(window.ARTISTS&&typeof window.ARTISTS==='object')?window.ARTISTS:{};
+  var songs=clone(base), artists=clone(baseArtists);
+  function loadDraft(){
+    songs=clone(base);artists=clone(baseArtists);
+    if(!admin)return;
+    try{
+      var d=JSON.parse(localStorage.getItem(DKEY)||'null');
+      if(Array.isArray(d))songs=d;
+      else if(d){songs=d.songs||[];artists=d.artists||{};}
+    }catch(e){}
+  }
+  loadDraft();
+  function persist(){if(!admin)return;try{localStorage.setItem(DKEY,JSON.stringify({songs:songs,artists:artists}));}catch(e){}}
+  var view=document.getElementById('view'), fab=document.getElementById('fab'), qEl=document.getElementById('q');
+  var query='', cur=null, active=null, pending=null;
+
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function findSong(id){return songs.filter(function(s){return s.id===id;})[0];}
+  function lines(song){return String(song.text||'').split('\n');}
+  function notesFor(song){return song.notes||[];}
+  function plural(n,a,b,c){var m=n%10,h=n%100;if(m===1&&h!==11)return a;if(m>=2&&m<=4&&(h<10||h>=20))return b;return c;}
+
+  /* ---- Обложки, артисты ---- */
+  function hue(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%360;return h;}
+  function validImg(src){return !!src&&/^data:image\/(jpeg|png|webp);base64,/.test(src);}
+  function thumbHTML(src,name,alt,round){
+    var cls='cover'+(round?' round':'');
+    if(validImg(src))return '<img class="'+cls+'" src="'+esc(src)+'" alt="'+esc(alt)+'">';
+    var h=hue(name||'');
+    return '<div class="'+cls+' ph" style="background:linear-gradient(135deg,hsl('+h+' 65% 45%),hsl('+((h+50)%360)+' 70% 35%))" aria-hidden="true">'+esc((name||'?').trim().charAt(0).toUpperCase()||'?')+'</div>';
+  }
+  function coverHTML(s){return thumbHTML(s.cover,s.title||'','Обложка: '+(s.title||''),false);}
+  function byline(s){return esc(s.artist)+(s.album?' · '+esc(s.album):'')+(s.year?', '+esc(s.year):'');}
+  function akey(n){return String(n||'').trim().toLowerCase();}
+  function artistsList(){
+    var m={},order=[];
+    songs.forEach(function(s){var k=akey(s.artist);if(!k)return;if(!m[k]){m[k]={key:k,name:String(s.artist).trim(),songs:[]};order.push(k);}m[k].songs.push(s);});
+    return order.map(function(k){return m[k];}).sort(function(x,y){return y.songs.length-x.songs.length||x.name.localeCompare(y.name,'ru');});
+  }
+  function artistImg(a){
+    var src=(artists[a.key]||{}).photo||'';
+    if(!validImg(src)){var w=a.songs.filter(function(s){return validImg(s.cover);})[0];src=w?w.cover:'';}
+    return thumbHTML(src,a.name,'Фото: '+a.name,true);
+  }
+  function artistLink(s){
+    return '<a href="#artist-'+encodeURIComponent(akey(s.artist))+'">'+esc(s.artist)+'</a>'+(s.album?' · '+esc(s.album):'')+(s.year?', '+esc(s.year):'');
+  }
+  function cardsHTML(list){
+    return '<ul class="grid">'+list.map(function(s){
+      var ls=lines(s).filter(Boolean), n=notesFor(s).length;
+      return '<li><a class="card" href="#song-'+esc(s.id)+'">'+coverHTML(s)+'<h2>'+esc(s.title)+'</h2><span class="by">'+byline(s)+'</span>'+
+        '<p class="snip">'+esc(ls[0]||'')+'</p><div class="meta"><span class="pill">'+n+' '+plural(n,'разбор','разбора','разборов')+'</span></div></a></li>';
+    }).join('')+'</ul>';
+  }
+
+  /* ---- Просмотр обложки крупно ---- */
+  var lb=null,lbReturn=null,zoomSrc='',zoomCap='';
+  function zoomHTML(src,inner,cap){
+    if(!validImg(src))return inner;
+    zoomSrc=src;zoomCap=cap;
+    return '<button class="zoom" id="zoom" type="button" aria-label="Открыть крупно: '+esc(cap)+'">'+inner+'</button>';
+  }
+  function bindZoom(){
+    var z=document.getElementById('zoom');
+    if(z)z.addEventListener('click',function(){openLb(zoomSrc,zoomCap,z);});
+  }
+  function openLb(src,cap,from){
+    closeLb();lbReturn=from;
+    lb=document.createElement('div');lb.className='lb';lb.setAttribute('role','dialog');lb.setAttribute('aria-modal','true');lb.setAttribute('aria-label',cap);
+    var img=document.createElement('img');img.src=src;img.alt=cap;
+    var c=document.createElement('p');c.textContent=cap;
+    var x=document.createElement('button');x.type='button';x.className='lb-x';x.textContent='Закрыть';x.addEventListener('click',closeLb);
+    lb.appendChild(img);lb.appendChild(c);lb.appendChild(x);
+    lb.addEventListener('click',function(e){if(e.target===lb)closeLb();});
+    document.body.appendChild(lb);x.focus();
+  }
+  function closeLb(){
+    if(!lb)return;
+    lb.remove();lb=null;
+    if(lbReturn&&lbReturn.focus&&document.body.contains(lbReturn))lbReturn.focus();
+    lbReturn=null;
+  }
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeLb();});
+
+  /* ---- Главная ---- */
+  function home(){
+    document.title='Строфа';
+    var q=query.trim().toLowerCase();
+    var html='<h1 class="page">Тексты и разбор строк</h1><p class="lead">Читайте тексты и нажимайте на подсвеченные строки, чтобы увидеть разбор.</p>';
+    if(admin)html+='<div class="admbar">Режим редактора. Изменения хранятся в этом браузере. Чтобы они появились на сайте для всех, откройте «Сохранить на сайт».</div>';
+    if(!songs.length){
+      html+='<div class="empty">Пока нет ни одного текста.'+(admin?' <a href="#add">Добавьте первый</a>.':'')+'</div>';
+    }else{
+      var sections=false;
+      var charted=songs.filter(function(s){return +s.chart>0;}).sort(function(x,y){return x.chart-y.chart;}).slice(0,10);
+      if(!q&&charted.length){
+        sections=true;
+        html+='<h2 class="sec">Чарт</h2><ol class="chart">'+charted.map(function(s){
+          return '<li><a href="#song-'+esc(s.id)+'"><span class="pos">'+(+s.chart)+'</span>'+coverHTML(s)+'<span><b>'+esc(s.title)+'</b><small>'+esc(s.artist)+'</small></span></a></li>';
+        }).join('')+'</ol>';
+      }
+      var al=artistsList();
+      if(!q&&al.length){
+        sections=true;
+        html+='<h2 class="sec">Артисты</h2><ul class="artists">'+al.map(function(a){
+          var n=a.songs.length;
+          return '<li><a class="acard" href="#artist-'+encodeURIComponent(a.key)+'">'+artistImg(a)+'<b>'+esc(a.name)+'</b><small>'+n+' '+plural(n,'трек','трека','треков')+'</small></a></li>';
+        }).join('')+'</ul>';
+      }
+      if(sections)html+='<h2 class="sec">Все тексты</h2>';
+      var list=songs.filter(function(s){return !q||(s.title+' '+s.artist+' '+(s.album||'')+' '+lines(s).join(' ')).toLowerCase().indexOf(q)>=0;});
+      html+=list.length?cardsHTML(list):'<div class="empty">Ничего не найдено по запросу «'+esc(query)+'».</div>';
+    }
+    view.innerHTML=html;
+  }
+
+  /* ---- Страница артиста ---- */
+  function artistView(key){
+    var a=artistsList().filter(function(x){return x.key===key;})[0];
+    if(!a){view.innerHTML='<div class="empty">Такого артиста нет. <a href="#home">Вернуться к списку</a></div>';return;}
+    var meta=artists[key]||{}, n=a.songs.length;
+    document.title=a.name+' — Строфа';
+    view.innerHTML='<div class="song-top">'+zoomHTML(meta.photo,artistImg(a),a.name)+'<div class="song-head"><h1 class="page">'+esc(a.name)+'</h1><p class="by">'+n+' '+plural(n,'трек','трека','треков')+'</p></div></div>'+
+      (meta.bio?'<p class="bio">'+esc(meta.bio)+'</p>':'')+
+      (admin?'<div class="actions"><a class="btn" href="#editartist-'+encodeURIComponent(key)+'" style="text-decoration:none">Изменить артиста</a></div>':'')+
+      '<h2 class="sec">Треки</h2>'+cardsHTML(a.songs);
+    bindZoom();
+  }
+  function editArtist(key){
+    document.title='Изменить артиста — Строфа';
+    if(!admin){view.innerHTML='<h1 class="page">Изменить артиста</h1><div class="empty">Эта страница доступна только редактору сайта.</div>';return;}
+    var a=artistsList().filter(function(x){return x.key===key;})[0];
+    if(!a){view.innerHTML='<div class="empty">Такого артиста нет. <a href="#home">Вернуться к списку</a></div>';return;}
+    var meta=artists[key]||{}, photo=meta.photo||'', enc=encodeURIComponent(key);
+    view.innerHTML='<h1 class="page">Изменить артиста</h1><p class="lead">'+esc(a.name)+'</p>'+
+      '<form class="form" id="f" novalidate>'+
+      '<div class="field"><label for="ap">Фото <small>(необязательно)</small></label><input id="ap" type="file" accept="image/*"><div id="app"></div><button class="btn link" id="apx" type="button" hidden>Убрать фото</button></div>'+
+      '<div class="field"><label for="ab">Об артисте <small>(до 600 символов, необязательно)</small></label><textarea id="ab" rows="6" maxlength="600"></textarea></div>'+
+      '<p class="err" id="e" role="alert"></p><div class="actions"><button class="btn primary" type="submit">Сохранить</button><a class="btn" href="#artist-'+enc+'" style="text-decoration:none">Отмена</a></div></form>';
+    var $=function(i){return document.getElementById(i);};
+    $('ab').value=meta.bio||'';
+    function show(){$('app').innerHTML=photo?'<img class="cover round thumb" src="'+esc(photo)+'" alt="Выбранное фото">':'';$('apx').hidden=!photo;}
+    show();
+    $('apx').addEventListener('click',function(){photo='';$('ap').value='';show();});
+    $('ap').addEventListener('change',async function(){
+      var f=this.files&&this.files[0];if(!f)return;
+      try{photo=await resizeCover(f);$('e').textContent='';show();}catch(e){$('e').textContent='Не удалось открыть эту картинку. Попробуйте другой файл.';}
+    });
+    $('f').addEventListener('submit',function(ev){
+      ev.preventDefault();
+      var bio=$('ab').value.trim();
+      if(photo||bio)artists[key]={photo:photo,bio:bio};else delete artists[key];
+      persist();location.hash='#artist-'+enc;
+    });
+  }
+
+  /* ---- Страница текста ---- */
+  function song(id){
+    var s=findSong(id);
+    if(!s){view.innerHTML='<div class="empty">Такого текста нет. <a href="#home">Вернуться к списку</a></div>';return;}
+    cur=s;active=null;pending=null;
+    document.title=s.title+' — Строфа';
+    var ls=lines(s);
+    view.innerHTML='<div class="song"><article><div class="song-top">'+zoomHTML(s.cover,coverHTML(s),s.title+' — '+s.artist)+'<div class="song-head"><h1 class="page">'+esc(s.title)+'</h1><p class="by">'+artistLink(s)+(+s.chart>0?' · место в чарте: '+(+s.chart):'')+'</p></div></div>'+
+      '<div class="lyrics" id="lyrics">'+ls.map(function(t,i){return '<span class="line'+(t?'':' gap')+'" data-i="'+i+'">'+esc(t)+'</span>';}).join('')+'</div>'+
+      (admin?'<div class="actions"><a class="btn" href="#edit-'+esc(s.id)+'" style="text-decoration:none">Изменить</a><button class="btn link" id="del" type="button">Удалить этот текст</button></div>':'')+
+      '</article><aside class="panel" id="panel" aria-live="polite"></aside></div>';
+    paintLines();renderPanel();
+    document.getElementById('lyrics').addEventListener('click',onLineClick);
+    bindZoom();
+    var del=document.getElementById('del');
+    if(del)del.addEventListener('click',function(){
+      if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent='Нажмите ещё раз, чтобы удалить';return;}
+      songs=songs.filter(function(x){return x.id!==s.id;});persist();location.hash='#home';
+    });
+  }
+  function covering(i){
+    return notesFor(cur).filter(function(n){return i>=n.s&&i<=n.e;}).sort(function(a,b){return (a.e-a.s)-(b.e-b.s);});
+  }
+  function paintLines(){
+    var an=active?notesFor(cur).filter(function(n){return n.id===active;})[0]:null;
+    document.querySelectorAll('#lyrics .line').forEach(function(el){
+      var i=+el.dataset.i;
+      el.classList.toggle('has-note',covering(i).length>0);
+      el.classList.toggle('on',!!an&&i>=an.s&&i<=an.e);
+      el.classList.toggle('pending',!!pending&&i>=pending.s&&i<=pending.e);
+    });
+  }
+  function quoteOf(s,e){return lines(cur).slice(s,e+1).filter(Boolean).join('\n');}
+  function renderPanel(){
+    var p=document.getElementById('panel');if(!p)return;
+    var notes=notesFor(cur), html='';
+    if(pending){
+      html='<h3>Новый разбор</h3><p class="quote">'+esc(quoteOf(pending.s,pending.e))+'</p>'+
+        '<label for="nb" class="hint">Что здесь происходит и почему это важно?</label><textarea id="nb" rows="6" maxlength="1500"></textarea>'+
+        '<p class="err" id="nerr"></p><div class="actions"><button class="btn primary" id="nsave" type="button">Сохранить</button><button class="btn" id="ncancel" type="button">Отмена</button></div>';
+    }else{
+      var a=active?notes.filter(function(n){return n.id===active;})[0]:null;
+      if(a){
+        html='<h3>Разбор</h3><p class="quote">'+esc(quoteOf(a.s,a.e))+'</p><p class="note-body">'+esc(a.body)+'</p>'+
+          (admin?'<div class="note-foot"><button class="btn link" id="ndel" type="button">удалить разбор</button></div>':'');
+      }else{
+        html='<h3>Разбор</h3><p class="hint">'+(notes.length?'Нажмите на подсвеченную строку, чтобы прочитать разбор.':'К этому тексту пока нет разборов.')+(admin?' Чтобы добавить разбор, выделите строки в тексте.':'')+'</p>';
+      }
+      if(notes.length){
+        html+='<ul class="list">'+notes.slice().sort(function(x,y){return x.s-y.s;}).map(function(n){
+          var first=quoteOf(n.s,n.e).split('\n')[0];
+          return '<li><button type="button" data-n="'+esc(n.id)+'" class="'+(n.id===active?'cur':'')+'">'+esc(first)+'</button></li>';
+        }).join('')+'</ul>';
+      }
+    }
+    p.innerHTML=html;
+    var $=function(id){return document.getElementById(id);};
+    if($('nsave'))$('nsave').addEventListener('click',saveNote);
+    if($('ncancel'))$('ncancel').addEventListener('click',function(){pending=null;paintLines();renderPanel();});
+    if($('ndel'))$('ndel').addEventListener('click',function(){
+      cur.notes=notesFor(cur).filter(function(n){return n.id!==active;});persist();active=null;paintLines();renderPanel();
+    });
+    p.querySelectorAll('.list button').forEach(function(b){b.addEventListener('click',function(){showNote(b.dataset.n,true);});});
+  }
+  function showNote(id,scroll){
+    active=id;pending=null;paintLines();renderPanel();
+    if(scroll){var n=notesFor(cur).filter(function(x){return x.id===id;})[0];var el=n&&document.querySelector('#lyrics .line[data-i="'+n.s+'"]');if(el)el.scrollIntoView({block:'center',behavior:'smooth'});}
+  }
+  function onLineClick(e){
+    if(!window.getSelection().isCollapsed)return;
+    var el=e.target.closest('.line');if(!el)return;
+    var c=covering(+el.dataset.i);if(c.length)showNote(c[0].id,false);
+  }
+  function saveNote(){
+    var ta=document.getElementById('nb'), body=ta.value.trim(), err=document.getElementById('nerr');
+    if(body.length<10){err.textContent='Напишите хотя бы пару слов: минимум 10 символов.';ta.focus();return;}
+    var n={id:'n'+Date.now().toString(36),s:pending.s,e:pending.e,body:body};
+    cur.notes=notesFor(cur).concat([n]);persist();pending=null;showNote(n.id,false);
+  }
+
+  /* ---- Выделение текста (режим редактора) ---- */
+  function lineOf(node){var el=node&&(node.nodeType===1?node:node.parentElement);return el&&el.closest?el.closest('#lyrics .line'):null;}
+  document.addEventListener('selectionchange',function(){
+    var sel=window.getSelection();
+    if(!admin||!cur||!document.getElementById('lyrics')||!sel.rangeCount||sel.isCollapsed){fab.classList.remove('show');return;}
+    var a=lineOf(sel.anchorNode), b=lineOf(sel.focusNode);
+    if(!a||!b){fab.classList.remove('show');return;}
+    var r=sel.getRangeAt(0).getBoundingClientRect();
+    fab.dataset.s=Math.min(+a.dataset.i,+b.dataset.i);fab.dataset.e=Math.max(+a.dataset.i,+b.dataset.i);
+    fab.style.left=Math.max(8,Math.min(window.innerWidth-160,r.left+r.width/2-70))+'px';
+    fab.style.top=Math.max(70,r.top-48)+'px';
+    fab.classList.add('show');
+  });
+  fab.addEventListener('mousedown',function(e){e.preventDefault();});
+  fab.addEventListener('click',function(){
+    var s=+fab.dataset.s,e=+fab.dataset.e,ls=lines(cur);
+    while(s<e&&!ls[s])s++;while(e>s&&!ls[e])e--;
+    pending={s:s,e:e};active=null;fab.classList.remove('show');window.getSelection().removeAllRanges();
+    paintLines();renderPanel();
+    var ta=document.getElementById('nb');if(ta)ta.focus();
+    var p=document.getElementById('panel');if(p&&window.innerWidth<=860)p.scrollIntoView({behavior:'smooth',block:'start'});
+  });
+
+  /* ---- Добавление и правка текста (режим редактора) ---- */
+  function form(editId){
+    var ex=editId?findSong(editId):null;
+    document.title=(ex?'Изменить':'Добавить')+' текст — Строфа';
+    if(!admin){view.innerHTML='<h1 class="page">Добавить текст</h1><div class="empty">Эта страница доступна только редактору сайта.</div>';return;}
+    if(editId&&!ex){view.innerHTML='<div class="empty">Такого текста нет. <a href="#home">Вернуться к списку</a></div>';return;}
+    var v=ex||{title:'',artist:'',year:'',album:'',chart:'',text:'',cover:''};
+    var cover=v.cover||'';
+    view.innerHTML='<h1 class="page">'+(ex?'Изменить текст':'Добавить текст')+'</h1><p class="lead">Публикуйте только свои тексты и обложки или те, на которые у вас есть права. Изменения сохранятся в этом браузере, а на сайт попадут после «Сохранить на сайт».'+(ex?' Если вы меняете строки текста, разборы могут сместиться.':'')+'</p>'+
+      '<form class="form" id="f" novalidate>'+
+      '<div class="row"><div class="field"><label for="t">Название трека</label><input id="t" maxlength="120" autocomplete="off"></div><div class="field"><label for="y">Год <small>(необязательно)</small></label><input id="y" maxlength="20" autocomplete="off"></div></div>'+
+      '<div class="row"><div class="field"><label for="a">Автор</label><input id="a" maxlength="120" autocomplete="off"></div><div class="field"><label for="al">Альбом <small>(необязательно)</small></label><input id="al" maxlength="120" autocomplete="off"></div></div>'+
+      '<div class="row"><div class="field"><label for="cv">Обложка <small>(необязательно)</small></label><input id="cv" type="file" accept="image/*"><div id="cvp"></div><button class="btn link" id="cvx" type="button" hidden>Убрать обложку</button></div><div class="field"><label for="ch">Место в чарте <small>(1–99, необязательно)</small></label><input id="ch" type="number" min="1" max="99" inputmode="numeric"></div></div>'+
+      '<div class="field"><label for="x">Текст</label><textarea id="x" rows="14" placeholder="Каждая строка с новой строки, куплеты разделяйте пустой строкой"></textarea></div>'+
+      '<p class="err" id="e" role="alert"></p><div class="actions"><button class="btn primary" type="submit">Сохранить</button><a class="btn" href="'+(ex?'#song-'+esc(ex.id):'#home')+'" style="text-decoration:none">Отмена</a></div></form>';
+    var $=function(i){return document.getElementById(i);};
+    $('t').value=v.title||'';$('y').value=v.year||'';$('a').value=v.artist||'';$('al').value=v.album||'';
+    $('ch').value=+v.chart>0?v.chart:'';$('x').value=v.text||'';
+    function showCover(){
+      $('cvp').innerHTML=cover?'<img class="cover thumb" src="'+esc(cover)+'" alt="Выбранная обложка">':'';
+      $('cvx').hidden=!cover;
+    }
+    showCover();
+    $('cvx').addEventListener('click',function(){cover='';$('cv').value='';showCover();});
+    $('cv').addEventListener('change',function(){
+      var f=this.files&&this.files[0], err=$('e');if(!f)return;
+      if(!/^image\//.test(f.type)){err.textContent='Выберите файл с картинкой.';return;}
+      var url=URL.createObjectURL(f), img=new Image();
+      img.onload=function(){
+        var side=Math.min(img.naturalWidth,img.naturalHeight), size=Math.min(640,side), c=document.createElement('canvas');
+        c.width=c.height=size;var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,size,size);
+        g.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,size,size);
+        cover=c.toDataURL('image/jpeg',0.82);URL.revokeObjectURL(url);err.textContent='';showCover();
+      };
+      img.onerror=function(){URL.revokeObjectURL(url);err.textContent='Не удалось открыть эту картинку. Попробуйте другой файл.';};
+      img.src=url;
+    });
+    $('f').addEventListener('submit',function(ev){
+      ev.preventDefault();
+      var g=function(i){return $(i).value.trim();}, t=g('t'), a=g('a'), x=$('x').value.replace(/\r/g,'').replace(/\s+$/,'');
+      var err=$('e');
+      if(!t||!a){err.textContent='Укажите название и автора.';return;}
+      if(x.split('\n').filter(function(l){return l.trim();}).length<2){err.textContent='В тексте должно быть хотя бы две строки.';return;}
+      var ch=parseInt($('ch').value,10);ch=(ch>0&&ch<100)?ch:0;
+      var fields={title:t,artist:a,year:g('y'),album:g('al'),chart:ch,cover:cover,text:x};
+      var id;
+      if(ex){Object.assign(ex,fields);id=ex.id;}
+      else{id='t'+Date.now().toString(36);songs.unshift(Object.assign({id:id,notes:[]},fields));}
+      persist();location.hash='#song-'+id;
+    });
+  }
+
+  /* ---- Добавление пачкой (режим редактора) ---- */
+  function norm(t){return String(t).toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/\s+/g,' ').trim();}
+  function resizeCover(file){
+    return new Promise(function(res,rej){
+      var url=URL.createObjectURL(file), img=new Image();
+      img.onload=function(){
+        var side=Math.min(img.naturalWidth,img.naturalHeight), size=Math.min(640,side), c=document.createElement('canvas');
+        c.width=c.height=size;var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,size,size);
+        g.drawImage(img,(img.naturalWidth-side)/2,(img.naturalHeight-side)/2,side,side,0,0,size,size);
+        URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',0.82));
+      };
+      img.onerror=function(){URL.revokeObjectURL(url);rej(new Error('bad image'));};
+      img.src=url;
+    });
+  }
+  function parseBatch(text){
+    var out=[], errors=[], curr=null;
+    function close(){
+      if(!curr)return;
+      var body=curr.lines.join('\n').replace(/^\s*\n/,'').replace(/\s+$/,'');
+      if(!curr.title)errors.push('Строка «'+curr.raw+'»: не указано название.');
+      else if(!curr.artist)errors.push('Трек «'+curr.title+'»: не указан автор.');
+      else if(body.split('\n').filter(function(l){return l.trim();}).length<2)errors.push('Трек «'+curr.title+'»: в тексте меньше двух строк.');
+      else out.push({title:curr.title,artist:curr.artist,album:curr.album,year:curr.year,chart:curr.chart,text:body});
+      curr=null;
+    }
+    text.replace(/\r/g,'').split('\n').forEach(function(line){
+      var m=line.match(/^#\s+(.*)$/);
+      if(m){
+        close();
+        var f=m[1].split('|').map(function(x){return x.trim();});
+        var ch=parseInt(f[4],10);
+        curr={raw:m[1],title:f[0]||'',artist:f[1]||'',album:f[2]||'',year:f[3]||'',chart:(ch>0&&ch<100)?ch:0,lines:[]};
+      }else if(curr){curr.lines.push(line);}
+    });
+    close();
+    return {songs:out,errors:errors};
+  }
+  function importView(){
+    document.title='Добавить пачкой — Строфа';
+    if(!admin){view.innerHTML='<h1 class="page">Добавить пачкой</h1><div class="empty">Эта страница доступна только редактору сайта.</div>';return;}
+    view.innerHTML='<h1 class="page">Добавить пачкой</h1>'+
+      '<p class="lead">Вставьте сразу много текстов. Каждый трек начинается со строки, где через « | » перечислены название, автор, альбом, год и место в чарте. Нужны только название и автор, остальное можно не писать. Дальше идёт текст трека до следующей такой строки.</p>'+
+      '<pre class="quote" style="white-space:pre-wrap"># Первый трек | Автор | Альбом | 2020 | 1\nстрока один\nстрока два\n\n# Второй трек | Автор\nстрока один\nстрока два</pre>'+
+      '<div class="form">'+
+      '<div class="field"><label for="bx">Тексты</label><textarea id="bx" rows="14"></textarea></div>'+
+      '<div class="field"><label for="bf">Или выберите текстовые файлы (.txt) в этом же формате</label><input id="bf" type="file" accept=".txt,text/plain" multiple></div>'+
+      '<div class="field"><label for="bc">Обложки <small>(необязательно)</small></label><input id="bc" type="file" accept="image/*" multiple><small>Назовите файлы так же, как треки, например «Первый трек.jpg». Остальные обложки можно добавить позже.</small></div>'+
+      '<p class="err" id="be" role="alert"></p><p id="bm" role="status"></p>'+
+      '<div class="actions"><button class="btn primary" id="bgo" type="button">Добавить все</button><a class="btn" href="#home" style="text-decoration:none">Отмена</a></div></div>';
+    var $=function(i){return document.getElementById(i);};
+    $('bf').addEventListener('change',async function(){
+      var files=[].slice.call(this.files), add='';
+      for(var i=0;i<files.length;i++){try{add+='\n\n'+await files[i].text();}catch(e){}}
+      $('bx').value=($('bx').value+add).replace(/^\s+/,'');this.value='';
+    });
+    $('bgo').addEventListener('click',async function(){
+      var err=$('be'),msg=$('bm'),btn=this;err.textContent='';msg.textContent='';
+      var r=parseBatch($('bx').value);
+      if(!r.songs.length&&!r.errors.length){err.textContent='Вставьте хотя бы один трек, начиная со строки вида «# Название | Автор».';return;}
+      if(r.errors.length){err.innerHTML=r.errors.map(esc).join('<br>');return;}
+      btn.disabled=true;
+      var added=0,skipped=0,base=Date.now(),fresh=[];
+      r.songs.forEach(function(x,i){
+        var dup=songs.some(function(y){return norm(y.title)===norm(x.title)&&norm(y.artist)===norm(x.artist);});
+        if(dup){skipped++;return;}
+        fresh.push(Object.assign({id:'t'+(base+i).toString(36),cover:'',notes:[]},x));
+      });
+      var imgs=[].slice.call($('bc').files), withCover=0, badImg=0;
+      for(var k=0;k<imgs.length;k++){
+        var key=norm(imgs[k].name), tgt=fresh.filter(function(z){return norm(z.title)===key;})[0];
+        if(!tgt)continue;
+        try{tgt.cover=await resizeCover(imgs[k]);withCover++;}catch(e){badImg++;}
+      }
+      fresh.slice().reverse().forEach(function(z){songs.unshift(z);added++;});
+      persist();
+      $('bx').value='';$('bc').value='';btn.disabled=false;
+      msg.innerHTML='Добавлено треков: '+added+(withCover?', с обложками: '+withCover:'')+(skipped?'. Пропущено, потому что такие уже есть: '+skipped:'')+(badImg?'. Не открылись картинки: '+badImg:'')+'. Теперь откройте <a href="#export">«Сохранить на сайт»</a>.';
+    });
+  }
+
+  /* ---- Экспорт: файл songs.js для сайта ---- */
+  function exportView(){
+    document.title='Сохранить на сайт — Строфа';
+    if(!admin){view.innerHTML='<h1 class="page">Сохранить на сайт</h1><div class="empty">Эта страница доступна только редактору сайта.</div>';return;}
+    var clean={};Object.keys(artists).forEach(function(k){var m=artists[k];if(m&&(m.photo||m.bio))clean[k]=m;});
+    var code='window.SONGS = '+JSON.stringify(songs,null,2)+';\nwindow.ARTISTS = '+JSON.stringify(clean,null,2)+';\n';
+    view.innerHTML='<h1 class="page">Сохранить на сайт</h1>'+
+      '<p class="lead">Скопируйте этот код и вставьте его в файл songs.js вместо всего, что там лежит. После того как файл обновится на хостинге, все увидят ваши тексты и разборы.</p>'+
+      '<div class="field"><label for="code">Содержимое songs.js</label><textarea id="code" rows="16" readonly style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px"></textarea></div>'+
+      '<p class="err" id="cmsg" role="status" style="color:var(--muted)"></p>'+
+      '<div class="actions"><button class="btn primary" id="copy" type="button">Скопировать</button><button class="btn" id="reset" type="button">Сбросить мои изменения</button><button class="btn" id="exit" type="button">Выйти из режима редактора</button></div>';
+    var ta=document.getElementById('code');ta.value=code;
+    var msg=document.getElementById('cmsg');
+    document.getElementById('copy').addEventListener('click',function(){
+      var done=function(){msg.textContent='Скопировано. Вставьте в songs.js.';};
+      var fallback=function(){ta.focus();ta.select();msg.textContent='Текст выделен. Нажмите Ctrl+C (на телефоне выберите «Копировать»).';};
+      try{navigator.clipboard.writeText(code).then(done,fallback);}catch(e){fallback();}
+    });
+    var rs=document.getElementById('reset');
+    rs.addEventListener('click',function(){
+      if(rs.dataset.sure!=='1'){rs.dataset.sure='1';rs.textContent='Нажмите ещё раз, чтобы сбросить';return;}
+      try{localStorage.removeItem(DKEY);}catch(e){}
+      loadDraft();location.hash='#home';
+    });
+    document.getElementById('exit').addEventListener('click',function(){
+      admin=false;try{localStorage.removeItem(AKEY);}catch(e){}
+      document.body.classList.remove('admin');loadDraft();location.hash='#home';
+    });
+  }
+
+  /* ---- Маршрутизация ---- */
+  function route(){
+    var h=location.hash.slice(1);
+    fab.classList.remove('show');closeLb();
+    if(h==='admin'){
+      admin=true;try{localStorage.setItem(AKEY,'1');}catch(e){}
+      loadDraft();document.body.classList.add('admin');location.replace('#home');return;
+    }
+    document.body.classList.toggle('admin',admin);
+    document.getElementById('nav-home').classList.toggle('cur',h===''||h==='home');
+    document.getElementById('nav-add').classList.toggle('cur',h==='add');
+    document.getElementById('nav-export').classList.toggle('cur',h==='export');
+    document.getElementById('nav-import').classList.toggle('cur',h==='import');
+    if(h.indexOf('song-')===0)song(h.slice(5));
+    else if(h==='add')form(null);
+    else if(h.indexOf('artist-')===0){var ak='';try{ak=decodeURIComponent(h.slice(7));}catch(e){}artistView(ak);}
+    else if(h.indexOf('editartist-')===0){var ek='';try{ek=decodeURIComponent(h.slice(11));}catch(e){}editArtist(ek);}
+    else if(h.indexOf('edit-')===0)form(h.slice(5));
+    else if(h==='export')exportView();
+    else if(h==='import')importView();
+    else home();
+    window.scrollTo(0,0);
+  }
+  qEl.addEventListener('input',function(){
+    query=qEl.value;
+    var h=location.hash.slice(1);
+    if(h===''||h==='home')home();else location.hash='#home';
+  });
+  window.addEventListener('hashchange',route);
+  route();
+})();
+</script>
+</body>
+</html>
